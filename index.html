@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PassGen</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:      #f7f6f3;
+  --white:   #ffffff;
+  --border:  #e8e6e1;
+  --text:    #1a1916;
+  --muted:   #9c9890;
+  --weak:    #e05252;
+  --good:    #d4b84a;
+  --strong:  #5a9e6f;
+  --perfect: #2d7a4f;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 20px;
+  animation: fadeIn 0.6s ease both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.header h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.header h1 em {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.header p {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.card {
+  width: 100%;
+  max-width: 500px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px;
+  box-shadow: 0 2px 40px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.pass-label {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  display: block;
+}
+
+.pass-field {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: clamp(0.85rem, 2.2vw, 1.05rem);
+  color: var(--text);
+  word-break: break-all;
+  line-height: 1.6;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  cursor: default;
+  user-select: all;
+  margin-bottom: 16px;
+}
+
+.pass-field.typing { color: var(--muted); }
+
+.strength-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.dots {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background 0.3s, transform 0.2s;
+}
+
+.dot.on { transform: scale(1.2); }
+
+.strength-lbl {
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex: 1;
+  transition: color 0.3s;
+}
+
+.entropy-lbl {
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 24px;
+}
+
+.section-label {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-label .val {
+  font-size: 0.85rem;
+  color: var(--text);
+  letter-spacing: 0;
+}
+
+.length-wrap { margin-bottom: 28px; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+.range-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+
+.opts-wrap { margin-bottom: 28px; }
+
+.opts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  user-select: none;
+}
+
+.opt:hover { border-color: #ccc; }
+.opt.active { border-color: var(--text); background: #fafaf9; }
+
+.opt-box {
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.opt.active .opt-box { border-color: var(--text); background: var(--text); color: white; }
+
+.opt-name {
+  font-size: 0.72rem;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.opt.active .opt-name { color: var(--text); }
+
+.btn-row { display: flex; gap: 10px; }
+
+.btn {
+  flex: 1;
+  padding: 13px;
+  border-radius: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+  border: 1px solid var(--border);
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-gen {
+  background: var(--text);
+  color: white;
+  border-color: var(--text);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+}
+
+.btn-gen:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.18); transform: translateY(-1px); }
+
+.btn-copy { background: var(--white); color: var(--text); }
+.btn-copy:hover { background: var(--bg); transform: translateY(-1px); }
+.btn-copy.copied { background: #f0faf4; border-color: var(--strong); color: var(--strong); }
+
+#toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--text);
+  color: white;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  padding: 10px 22px;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 99;
+}
+
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.footer {
+  margin-top: 28px;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Pass<em>gen</em></h1>
+  <p>Generador de contraseñas seguras</p>
+</div>
+
+<div class="card">
+
+  <span class="pass-label">Contraseña generada</span>
+  <div class="pass-field typing" id="pass-field">Presiona generar —</div>
+
+  <div class="strength-row">
+    <div class="dots" id="dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div>
+    </div>
+    <span class="strength-lbl" id="strength-lbl">—</span>
+    <span class="entropy-lbl" id="entropy-lbl"></span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="length-wrap">
+    <div class="section-label">
+      <span>Longitud</span>
+      <span class="val" id="len-val">16</span>
+    </div>
+    <input type="range" id="length" min="6" max="64" value="16">
+    <div class="range-ticks"><span>6</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
+  </div>
+
+  <div class="opts-wrap">
+    <div class="section-label"><span>Incluir</span></div>
+    <div class="opts-grid">
+      <div class="opt active" data-key="upper" onclick="toggleOpt(this)">
+        <div class="opt-box">✓</div><span class="opt-name">Mayúsculas</span>
+      </div>
+      <div class="opt active" data-key="lower" onclick="toggleOpt(this)">
+        <div class="opt-box">✓</div><span class="opt-name">Minúsculas</span>
+      </div>
+      <div class="opt active" data-key="numbers" onclick="toggleOpt(this)">
+        <div class="opt-box">✓</div><span class="opt-name">Números</span>
+      </div>
+      <div class="opt active" data-key="symbols" onclick="toggleOpt(this)">
+        <div class="opt-box">✓</div><span class="opt-name">Símbolos</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-gen" onclick="generate()">Generar</button>
+    <button class="btn btn-copy" id="copy-btn" onclick="copyPass()">Copiar</button>
+  </div>
+
+</div>
+
+<div class="footer">Generado localmente · Sin conexión al servidor</div>
+<div id="toast">✓ Copiado al portapapeles</div>
+
+<script>
+const UPPER   = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LOWER   = "abcdefghijklmnopqrstuvwxyz";
+const NUMBERS = "0123456789";
+const SYMBOLS = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+let currentPass = "";
+
+const LEVELS = [
+  { max: 28,       label: "Muy débil",   color: "#e05252", dots: 1 },
+  { max: 36,       label: "Débil",       color: "#e07a52", dots: 2 },
+  { max: 60,       label: "Moderada",    color: "#d4b84a", dots: 3 },
+  { max: 80,       label: "Fuerte",      color: "#5a9e6f", dots: 4 },
+  { max: Infinity, label: "Muy fuerte",  color: "#2d7a4f", dots: 5 },
+];
+
+function getOpts() {
+  return {
+    upper:   document.querySelector('[data-key="upper"]').classList.contains("active"),
+    lower:   document.querySelector('[data-key="lower"]').classList.contains("active"),
+    numbers: document.querySelector('[data-key="numbers"]').classList.contains("active"),
+    symbols: document.querySelector('[data-key="symbols"]').classList.contains("active"),
+  };
+}
+
+function buildCharset(o) {
+  return (o.upper ? UPPER : "") + (o.lower ? LOWER : "") +
+         (o.numbers ? NUMBERS : "") + (o.symbols ? SYMBOLS : "");
+}
+
+function toggleOpt(el) {
+  const active = document.querySelectorAll(".opt.active");
+  if (active.length === 1 && el.classList.contains("active")) return;
+  el.classList.toggle("active");
+  el.querySelector(".opt-box").textContent = el.classList.contains("active") ? "✓" : "";
+  if (currentPass) generate();
+}
+
+const slider = document.getElementById("length");
+const lenVal = document.getElementById("len-val");
+slider.addEventListener("input", () => {
+  lenVal.textContent = slider.value;
+  if (currentPass) generate();
+});
+
+function generate() {
+  const len = parseInt(slider.value);
+  const opts = getOpts();
+  const cs   = buildCharset(opts);
+  if (!cs) return;
+
+  let pass = [];
+  if (opts.upper)   pass.push(UPPER[Math.floor(Math.random() * UPPER.length)]);
+  if (opts.lower)   pass.push(LOWER[Math.floor(Math.random() * LOWER.length)]);
+  if (opts.numbers) pass.push(NUMBERS[Math.floor(Math.random() * NUMBERS.length)]);
+  if (opts.symbols) pass.push(SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]);
+  while (pass.length < len) pass.push(cs[Math.floor(Math.random() * cs.length)]);
+
+  for (let i = pass.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pass[i], pass[j]] = [pass[j], pass[i]];
+  }
+
+  currentPass = pass.join("");
+  animateOutput(currentPass);
+  updateStrength(cs.length, len);
+
+  const btn = document.getElementById("copy-btn");
+  btn.textContent = "Copiar";
+  btn.classList.remove("copied");
+}
+
+function animateOutput(final) {
+  const el    = document.getElementById("pass-field");
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
+  let iter    = 0;
+  el.classList.add("typing");
+
+  const iv = setInterval(() => {
+    el.textContent = final.split("").map((c, i) =>
+      i < iter ? c : chars[Math.floor(Math.random() * chars.length)]
+    ).join("");
+    iter += final.length / 12;
+    if (iter >= final.length) {
+      clearInterval(iv);
+      el.textContent = final;
+      el.classList.remove("typing");
+    }
+  }, 28);
+}
+
+function updateStrength(csLen, len) {
+  const entropy = len * Math.log2(csLen || 1);
+  const level   = LEVELS.find(l => entropy < l.max);
+  const dots    = document.querySelectorAll(".dot");
+
+  document.getElementById("strength-lbl").textContent = level.label;
+  document.getElementById("strength-lbl").style.color = level.color;
+  document.getElementById("entropy-lbl").textContent  = `${Math.floor(entropy)} bits`;
+
+  dots.forEach((d, i) => {
+    d.style.background = i < level.dots ? level.color : "var(--border)";
+    d.classList.toggle("on", i < level.dots);
+  });
+}
+
+function copyPass() {
+  if (!currentPass) return;
+  navigator.clipboard.writeText(currentPass).then(() => {
+    const btn = document.getElementById("copy-btn");
+    btn.textContent = "✓ Copiado";
+    btn.classList.add("copied");
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2000);
+    setTimeout(() => { btn.textContent = "Copiar"; btn.classList.remove("copied"); }, 2500);
+  });
+}
+
+window.addEventListener("load", () => setTimeout(generate, 300));
+</script>
+</body>
+</html>
